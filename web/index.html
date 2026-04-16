@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Companion - 智能助手</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --bg: #0f172a;
+      --bg-light: #1e293b;
+      --bg-lighter: #334155;
+      --text: #f1f5f9;
+      --text-dim: #94a3b8;
+      --accent: #10b981;
+      --error: #ef4444;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      padding: 20px;
+      background: var(--bg-light);
+      border-bottom: 1px solid var(--bg-lighter);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--primary), #8b5cf6);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .logo-text {
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .status-badge {
+      padding: 6px 12px;
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--accent);
+      border-radius: 20px;
+      font-size: 12px;
+    }
+
+    .chat-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-width: 800px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .message {
+      display: flex;
+      gap: 12px;
+      max-width: 85%;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .message-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .message.user .message-avatar {
+      background: var(--primary);
+    }
+
+    .message.ai .message-avatar {
+      background: linear-gradient(135deg, #10b981, #059669);
+    }
+
+    .message-content {
+      background: var(--bg-light);
+      padding: 14px 18px;
+      border-radius: 18px;
+      line-height: 1.6;
+    }
+
+    .message.user .message-content {
+      background: var(--primary);
+    }
+
+    .input-area {
+      padding: 20px;
+      background: var(--bg-light);
+      border-radius: 20px;
+      margin-top: 20px;
+    }
+
+    .input-wrapper {
+      display: flex;
+      gap: 12px;
+    }
+
+    #messageInput {
+      flex: 1;
+      padding: 14px 18px;
+      background: var(--bg);
+      border: 2px solid var(--bg-lighter);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    #messageInput:focus {
+      border-color: var(--primary);
+    }
+
+    #sendBtn {
+      padding: 14px 24px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #sendBtn:hover {
+      background: var(--primary-dark);
+    }
+
+    #sendBtn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .typing {
+      display: flex;
+      gap: 4px;
+      padding: 14px 18px;
+    }
+
+    .typing span {
+      width: 8px;
+      height: 8px;
+      background: var(--text-dim);
+      border-radius: 50%;
+      animation: bounce 1.4s infinite;
+    }
+
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-8px); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .memory-panel {
+      position: fixed;
+      right: 20px;
+      top: 80px;
+      width: 280px;
+      background: var(--bg-light);
+      border-radius: 16px;
+      padding: 20px;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    .memory-panel h3 {
+      font-size: 14px;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+    }
+
+    .memory-item {
+      padding: 10px 12px;
+      background: var(--bg);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-dim);
+    }
+
+    .empty-state h2 {
+      font-size: 24px;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    @media (max-width: 768px) {
+      .memory-panel { display: none; }
+      .message { max-width: 90%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">🤖</div>
+      <span class="logo-text">AI Companion</span>
+    </div>
+    <div class="status-badge">🟢 在线</div>
+  </header>
+
+  <div class="chat-container">
+    <div class="messages" id="messages">
+      <div class="message ai">
+        <div class="message-avatar">🤖</div>
+        <div class="message-content">
+          你好！我是 AI Companion，你的智能助手 👋<br><br>
+          我有记忆系统，可以记住你的信息、偏好和习惯。<br>
+          我也能感知你的情绪，主动关心和帮助你。<br><br>
+          试着告诉我一些关于你的信息吧，比如：
+          <ul>
+            <li>你的名字</li>
+            <li>你的生日</li>
+            <li>你的兴趣爱好</li>
+            <li>你今天的心情</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrapper">
+        <input type="text" id="messageInput" placeholder="输入消息..." autofocus>
+        <button id="sendBtn">发送</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="memory-panel">
+    <h3>💾 记忆面板</h3>
+    <div id="memoryList">
+      <div class="empty-state">
+        <p>暂无记忆</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 记忆存储
+    const memoryStore = {
+      data: JSON.parse(localStorage.getItem('ai-companion-memory') || '{}'),
+      save() {
+        localStorage.setItem('ai-companion-memory', JSON.stringify(this.data));
+        this.updateUI();
+      },
+      add(key, value) {
+        this.data[key] = value;
+        this.save();
+      },
+      get(key) {
+        return this.data[key];
+      },
+      updateUI() {
+        const list = document.getElementById('memoryList');
+        const keys = Object.keys(this.data);
+        if (keys.length === 0) {
+          list.innerHTML = '<div class="empty-state"><p>暂无记忆</p></div>';
+          return;
+        }
+        list.innerHTML = keys.map(key => 
+          `<div class="memory-item"><strong>${key}:</strong> ${this.data[key]}</div>`
+        ).join('');
+      }
+    };
+
+    // 情绪检测
+    const emotions = {
+      fatigue: { pattern: ['累', '困', '疲惫', '疲倦', '好累', '困死了'], response: '听起来你很辛苦呢 💪 工作再忙也要注意休息啊！' },
+      sad: { pattern: ['难过', '伤心', '沮丧', '郁闷', '不开心'], response: '我在这里陪你聊聊吧 😊 有什么心事想说说吗？' },
+      happy: { pattern: ['开心', '高兴', '快乐', '太棒了', '超开心'], response: '太棒了！听到你开心我也开心 😊' },
+      angry: { pattern: ['生气', '愤怒', '不爽', '气愤'], response: '消消气消消气 😤 跟我说说发生了什么事？' },
+      concern: { pattern: ['担心', '忧虑', '怕', '不安'], response: '别担心，有我在呢 😊 告诉我你在担心什么？' }
+    };
+
+    function detectEmotion(text) {
+      const lower = text.toLowerCase();
+      for (const [emotion, data] of Object.entries(emotions)) {
+        if (data.pattern.some(p => lower.includes(p))) {
+          return { emotion, response: data.response };
+        }
+      }
+      return null;
+    }
+
+    // 提取信息
+    function extractInfo(text) {
+      const patterns = [
+        { key: '名字', pattern: /我(叫|名|叫.*?)(.+)/ },
+        { key: '生日', pattern: /生日(.+?月.+?日|.+?\d+月.+?\d+)/ },
+        { key: '公司', pattern: /在(.+?)工作|公司(.+?)/ },
+        { key: '兴趣', pattern: /喜欢(.+?)|兴趣(.+?)/ }
+      ];
+      
+      for (const p of patterns) {
+        const match = text.match(p.pattern);
+        if (match) {
+          const value = match[1] || match[2];
+          if (value) memoryStore.add(p.key, value.trim());
+        }
+      }
+    }
+
+    // AI 回复生成
+    async function generateResponse(userMessage) {
+      // 模拟网络延迟
+      await new Promise(r => setTimeout(r, 800 + Math.random() * 700));
+      
+      const lower = userMessage.toLowerCase();
+      
+      // 情绪检测
+      const emotionData = detectEmotion(userMessage);
+      if (emotionData) {
+        return emotionData.response;
+      }
+      
+      // 信息提取
+      extractInfo(userMessage);
+      
+      // 通用回复
+      const responses = [
+        '明白了！还有什么想聊的吗？😊',
+        '我听着呢，继续说吧~',
+        '嗯嗯，我理解你想表达的。还有什么呢？',
+        '好的！有什么我可以帮你的吗？',
+        '收到！让我们继续聊聊吧 😊'
+      ];
+      
+      // 检查记忆并回应
+      if (lower.includes('记得') || lower.includes('记住')) {
+        const name = memoryStore.get('名字');
+        if (name) {
+          return `好的，我记住啦！你的名字是 ${name} 对吧？`;
+        }
+        return '好的，我记住了！';
+      }
+      
+      if (lower.includes('我叫什么') || lower.includes('名字')) {
+        const name = memoryStore.get('名字');
+        return name ? `你叫${name}呀！` : '你还没告诉我你的名字呢';
+      }
+      
+      if (lower.includes('你好') || lower.includes('hi') || lower.includes('hello')) {
+        return '你好呀！今天怎么样？';
+      }
+      
+      if (lower.includes('帮我') || lower.includes('帮忙')) {
+        return '当然可以帮你的！告诉我具体需要什么帮助？';
+      }
+      
+      if (lower.includes('怎么') || lower.includes('？')) {
+        return '好问题！让我想想...';
+      }
+      
+      return responses[Math.floor(Math.random() * responses.length)];
+    }
+
+    // 显示消息
+    function addMessage(content, isUser = false) {
+      const messages = document.getElementById('messages');
+      const div = document.createElement('div');
+      div.className = `message ${isUser ? 'user' : 'ai'}`;
+      div.innerHTML = `
+        <div class="message-avatar">${isUser ? '😊' : '🤖'}</div>
+        <div class="message-content">${content}</div>
+      `;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    // 显示输入中
+    function showTyping() {
+      const messages = document.getElementById('messages');
+      const div = document.createElement('div');
+      div.className = 'message ai';
+      div.id = 'typing';
+      div.innerHTML = `
+        <div class="message-avatar">🤖</div>
+        <div class="message-content">
+          <div class="typing">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      `;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function hideTyping() {
+      const typing = document.getElementById('typing');
+      if (typing) typing.remove();
+    }
+
+    // 发送消息
+    async function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const btn = document.getElementById('sendBtn');
+      const message = input.value.trim();
+      
+      if (!message) return;
+      
+      input.value = '';
+      btn.disabled = true;
+      
+      addMessage(message, true);
+      showTyping();
+      
+      const response = await generateResponse(message);
+      
+      hideTyping();
+      addMessage(response);
+      
+      btn.disabled = false;
+      input.focus();
+    }
+
+    // 事件监听
+    document.getElementById('sendBtn').addEventListener('click', sendMessage);
+    document.getElementById('messageInput').addEventListener('keypress', e => {
+      if (e.key === 'Enter') sendMessage();
+    });
+
+    // 初始化记忆面板
+    memoryStore.updateUI();
+  </script>
+</body>
+</html>
