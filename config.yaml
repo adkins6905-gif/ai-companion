@@ -1,0 +1,60 @@
+# AI Companion 配置文件
+app:
+  name: "AI Companion"
+  version: "1.0.0"
+  environment: "development"  # development | production
+
+# LLM 配置
+llm:
+  provider: "openai"  # openai | anthropic | local
+  model: "gpt-4"
+  temperature: 0.7
+  max_tokens: 2000
+  api_key: "${OPENAI_API_KEY}"  # 使用环境变量
+
+# 记忆系统配置
+memory:
+  working_memory:
+    max_messages: 20      # 最大保留消息数
+    ttl_minutes: 60        # 会话过期时间
+  episodic_memory:
+    retention_days: 30     # 原始消息保留天数
+    chunk_size: 10        # 摘要分块大小
+  semantic_memory:
+    importance_threshold: 0.5  # 重要信息阈值
+
+# 感知引擎配置
+perception:
+  intent_classifier:
+    model: "fast"        # fast | accurate
+  emotion_detector:
+    sensitivity: 0.6   # 0-1
+  context_window: 10     # 上下文窗口大小
+
+# 主动服务配置
+proactive:
+  enabled: true
+  check_interval_minutes: 30
+  max_daily_initiated: 5     # 每天最大主动触发的次数
+
+# 知识库配置
+knowledge:
+  vector_store: "memory"   # memory | pinecone | qdrant | milvus
+  graph_store: "memory"   # memory | neo4j
+  relational_store: "sqlite"  # sqlite | postgresql
+
+# API 配置
+api:
+  host: "0.0.0.0"
+  port: 8000
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://localhost:5173"
+  rate_limit:
+    enabled: true
+    requests_per_minute: 60
+
+# 日志配置
+logging:
+  level: "INFO"  # DEBUG | INFO | WARNING | ERROR
+  format: "json"
